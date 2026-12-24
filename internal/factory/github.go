@@ -64,7 +64,7 @@ func (f *GitHubFactory) Build(inst config.GitHubInstance, log *zap.Logger) ([]no
 func (f *GitHubFactory) buildHandler(inst config.GitHubInstance, action config.Action, client github.HTTPDoer, log *zap.Logger) (notifier.ActionHandler, error) {
 	switch action.Type {
 	case notifier.ActionCommitStatus:
-		return github.NewStatusReporter(client, inst.Name, log), nil
+		return github.NewStatusReporterWithTitle(client, inst.Name, action.Title, log)
 	case notifier.ActionCommitComment:
 		return github.NewCommitCommentHandler(github.CommitCommentConfig{
 			Client:   client,
@@ -103,6 +103,7 @@ func (f *GitHubFactory) buildHandler(inst config.GitHubInstance, action config.A
 			InstName: inst.Name,
 			Name:     action.Name,
 			Template: action.Template,
+			Title:    action.Title,
 		}, log)
 	case notifier.ActionDeploymentStatus:
 		return github.NewDeploymentStatusHandler(github.DeploymentStatusConfig{

@@ -22,6 +22,7 @@ type CheckRunConfig struct {
 	InstName string // instance name from config (e.g., "default", "prod")
 	Name     string // check run name displayed in GitHub UI
 	Template string // optional Go template for markdown summary
+	Title    string // optional Go template for the title (default: the run's name)
 }
 
 // CheckRunHandler reports pipeline status as GitHub Check Runs.
@@ -31,6 +32,7 @@ type CheckRunHandler struct {
 	client   HTTPDoer
 	name     string
 	tmpl     *template.Template
+	title    *template.Template
 	log      *zap.Logger
 }
 
@@ -43,6 +45,11 @@ func NewCheckRunHandler(cfg CheckRunConfig, log *zap.Logger) (notifier.ActionHan
 		if err != nil {
 			return nil, fmt.Errorf("compile template: %w", err)
 		}
+	}
+
+	title, err := compileTitle(cfg.Title)
+	if err != nil {
+		return nil, err
 	}
 
 	checkName := cfg.Name
@@ -59,6 +66,7 @@ func NewCheckRunHandler(cfg CheckRunConfig, log *zap.Logger) (notifier.ActionHan
 		client:   cfg.Client,
 		name:     checkName,
 		tmpl:     tmpl,
+		title:    title,
 		log:      log,
 	}, nil
 }
@@ -121,7 +129,7 @@ func (h *CheckRunHandler) Handle(ctx context.Context, e domain.Event) error {
 	summary := h.generateSummary(&e)
 	if summary != "" {
 		opts.Output = &gh.CheckRunOutput{
-			Title:   gh.Ptr(fmt.Sprintf("Pipeline: %s", e.RunName)),
+			Title:   gh.Ptr(renderTitle(h.title, &e, fmt.Sprintf("Pipeline: %s", e.RunName), maxCheckRunTitle, h.log)),
 			Summary: gh.Ptr(summary),
 		}
 	}

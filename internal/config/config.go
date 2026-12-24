@@ -260,6 +260,11 @@ type Action struct {
 	// For large templates, consider storing the template content in a ConfigMap and mounting it as a volume.
 	Template string `yaml:"template,omitempty"`
 
+	// Title (GitHub check_run and commit_status only) is an inline Go text/template for the line that GitHub shows beside the
+	// check: the title of a check run, the description of a commit status.  Without it, or when it renders to nothing, the line
+	// is the default.
+	Title string `yaml:"title,omitempty"`
+
 	// ContextPerTask (commit_status only): TaskRun events post their status
 	// under "<context>/<task>" instead of the shared context, yielding one
 	// independent check per task.

@@ -172,6 +172,9 @@ data:
               {{- if .mode }}
               mode: {{ .mode | quote }}
               {{- end }}
+              {{- if .title }}
+              title: {{ .title | quote }}
+              {{- end }}
               {{- if .context_per_task }}
               context_per_task: true
               {{- end }}

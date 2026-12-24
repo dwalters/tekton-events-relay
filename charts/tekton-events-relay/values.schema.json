@@ -4428,6 +4428,10 @@
         {
           "type": "object",
           "properties": {
+            "title": {
+              "type": "string",
+              "description": "Optional inline Go template for the line GitHub shows beside a check: the title of a check_run, the description of a commit_status. Omit for the relay default."
+            },
             "labels": {
               "type": "object",
               "description": "Declarative label effect for label actions: lists of labels to add and remove with optional colors. Supports both string format (backward compat) and object format {name, color}.",

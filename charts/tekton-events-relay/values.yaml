@@ -434,6 +434,8 @@ config:
             #   **Run:** {{.RunName}}
             #   **Namespace:** {{.Namespace}}
             #   {{if .TargetURL}}[View Logs]({{.TargetURL}}){{end}}
+            # The line beside the check (check_run and commit_status), e.g. a result of the task:
+            # title: '{{range .Results}}{{if eq .Name "summary"}}{{.Value}}{{end}}{{end}}'
           # Feature 5: Deployment Status - track deployments by environment
           - name: deployment-status
             # -- Action type (commit_status, check_run, pr_comment, issue_comment, discussion_comment, label, deployment_status)

@@ -2,6 +2,7 @@ package github
 
 import (
 	"context"
+	"text/template"
 
 	gh "github.com/google/go-github/v68/github"
 	"go.uber.org/zap"
@@ -16,6 +17,7 @@ type StatusReporter struct {
 	client HTTPDoer
 	name   string
 	log    *zap.Logger
+	title  *template.Template
 }
 
 // NewStatusReporter creates a new GitHub commit status reporter.
@@ -25,6 +27,15 @@ func NewStatusReporter(client HTTPDoer, name string, log *zap.Logger) notifier.A
 		name:   name,
 		log:    log,
 	}
+}
+
+// NewStatusReporterWithTitle creates a GitHub commit status reporter whose description is a Go template ("" for the default).
+func NewStatusReporterWithTitle(client HTTPDoer, name, title string, log *zap.Logger) (notifier.ActionHandler, error) {
+	tmpl, err := compileTitle(title)
+	if err != nil {
+		return nil, err
+	}
+	return &StatusReporter{client: client, name: name, log: log, title: tmpl}, nil
 }
 
 // Name returns the instance name.
@@ -66,6 +77,7 @@ func (r *StatusReporter) Handle(ctx context.Context, e domain.Event) error {
 		return nil
 	}
 
+	e.Description = renderTitle(r.title, &e, e.Description, scm.Limits[providerGitHub].StatusDescription, r.log)
 	if err := scm.Validate(providerGitHub, "status_description", e.Description); err != nil {
 		return err
 	}

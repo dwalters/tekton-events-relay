@@ -165,3 +165,53 @@ func renderedConfigYAML(t *testing.T, rendered string) string {
 	t.Fatal("rendered manifests did not include config ConfigMap data")
 	return ""
 }
+
+func TestHelmGitHubActionTitle_isRendered(t *testing.T) {
+	title := `{{range .Results}}{{if eq .Name "summary"}}{{.Value}}{{end}}{{end}}`
+	values, err := yaml.Marshal(map[string]any{"config": map[string]any{"scm": map[string]any{"github": []any{map[string]any{
+		"name": "default", "enabled": true,
+		"auth": map[string]any{"secretRef": map[string]any{"name": "gh", "key": "token"}},
+		"actions": []any{
+			map[string]any{"name": "status", "type": "commit_status", "enabled": true, "title": title},
+			map[string]any{"name": "plain", "type": "check_run", "enabled": true},
+		},
+	}}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "values.yaml")
+	if err := os.WriteFile(path, values, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("helm", "template", "test", ".", "-f", path, "--show-only", "templates/configmap.yaml").CombinedOutput() //nolint:gosec // the path is of the test
+	if err != nil {
+		t.Fatalf("helm template: %v\n%s", err, out)
+	}
+	var cm struct {
+		Data map[string]string `yaml:"data"`
+	}
+	if err := yaml.Unmarshal(out, &cm); err != nil {
+		t.Fatal(err)
+	}
+	var cfg struct {
+		SCM struct {
+			GitHub []struct {
+				Actions []struct {
+					Title string `yaml:"title"`
+				} `yaml:"actions"`
+			} `yaml:"github"`
+		} `yaml:"scm"`
+	}
+	if err := yaml.Unmarshal([]byte(cm.Data["config.yaml"]), &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.SCM.GitHub) != 1 || len(cfg.SCM.GitHub[0].Actions) != 2 {
+		t.Fatalf("unexpected config: %+v", cfg)
+	}
+	if got := cfg.SCM.GitHub[0].Actions[0].Title; got != title {
+		t.Errorf("title = %q, want %q", got, title)
+	}
+	if got := cfg.SCM.GitHub[0].Actions[1].Title; got != "" {
+		t.Errorf("title of an action without one = %q", got)
+	}
+}
